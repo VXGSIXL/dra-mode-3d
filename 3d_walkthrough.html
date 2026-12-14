@@ -569,7 +569,7 @@
         },
         {
           badge: 'Part 6 · จัดชุดอาหาร (Food Kit Hub)',
-          title: '📦 แพ็กชุดอาหาร 10–20 บาท (ผัก + ปลา + ไข่)',
+          title: '📦 แบ่งปัน / เก็บกินเอง (ผัก + ปลา + ไข่)',
           cam: [7.6, 2.65, 7.25], tgt: [4.5, 1.05, 4.0], wsIdx: [4, 14, 15],
           html: '<ul><li><strong>ปลูกไว้กินเองในบ้าน:</strong> เก็บผลผลิตสดใหม่จากสวนหลังบ้านมากินเองในครอบครัวได้เลย ประหยัด ปลอดภัย ไร้สารพิษ</li><li><strong>แบ่งขายเป็นทางเลือก (Optional):</strong> หากผลผลิตเหลือ สามารถแบ่งขายสร้างรายได้เสริม หรือแบ่งปันเพื่อนบ้านในชุมชนได้ตามสะดวก ไม่บังคับขาย!</li></ul>'
         },
@@ -807,7 +807,7 @@
         cooler.receiveShadow = true;
         g.add(cooler);
 
-        // Price sign board ("ชุดอาหาร 10-20 ฿")
+        // Community harvest sign board
         const signCanvas = document.createElement('canvas');
         signCanvas.width = 512;
         signCanvas.height = 160;
@@ -818,12 +818,12 @@
         sctx.lineWidth = 10;
         sctx.strokeRect(8, 8, 496, 144);
         sctx.fillStyle = '#fde047';
-        sctx.font = 'bold 42px sans-serif';
+        sctx.font = 'bold 40px sans-serif';
         sctx.textAlign = 'center';
-        sctx.fillText('ชุดอาหาร 10–20 ฿', 256, 72);
+        sctx.fillText('เก็บกินเอง • แบ่งขายได้', 256, 72);
         sctx.fillStyle = '#ecfdf5';
-        sctx.font = 'bold 28px sans-serif';
-        sctx.fillText('ผัก + ปลา + ไข่ (ซื้อ 1 แถม 1)', 256, 122);
+        sctx.font = 'bold 26px sans-serif';
+        sctx.fillText('ผัก + ปลา + ไข่ สดใหม่ (Optional)', 256, 122);
 
         const signTex = new THREE.CanvasTexture(signCanvas);
         signTex.encoding = THREE.sRGBEncoding;

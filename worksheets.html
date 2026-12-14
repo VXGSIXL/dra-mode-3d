@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DRA MODE — All Worksheet Photos</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; padding: 20px; }
+    .top { max-width: 1200px; margin: 0 auto 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    h1 { margin: 0; font-size: 20px; }
+    .nav a { color: #38bdf8; text-decoration: none; font-weight: 700; margin-left: 12px; padding: 8px 14px; border-radius: 10px; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.3); }
+    .grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+    .card { background: #1e293b; border: 1px solid rgba(148,163,184,0.25); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+    .card img { width: 100%; height: 320px; object-fit: cover; cursor: zoom-in; background: #020617; }
+    .meta { padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    .meta a { color: #34d399; text-decoration: none; font-weight: 700; }
+    #lb { display: none; position: fixed; inset: 0; background: rgba(2,6,23,0.92); z-index: 999; align-items: center; justify-content: center; padding: 20px; }
+    #lb.open { display: flex; }
+    #lb img { max-width: 95vw; max-height: 92vh; border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <h1 id="title">DRA MODE — All Worksheet Photos</h1>
+    <div class="nav">
+      <a href="./3d_walkthrough.html">3D Walkthrough</a>
+      <a href="./index.html">Slides</a>
+    </div>
+  </div>
+  <div id="grid" class="grid"></div>
+  <div id="lb" onclick="this.classList.remove('open')"><img id="lbImg" src="" alt=""></div>
+  <script>
+    fetch('./worksheets.json').then(r => r.json()).then(files => {
+      document.getElementById('title').textContent = `DRA MODE — All Worksheet Photos (${files.length} รูป)`;
+      document.getElementById('grid').innerHTML = files.map((f, i) => `
+        <div class="card">
+          <img src="./worksheets/${f}" loading="lazy" alt="${f}" onclick="document.getElementById('lbImg').src=this.src;document.getElementById('lb').classList.add('open')">
+          <div class="meta"><span>#${i+1} • ${f}</span><a href="./worksheets/${f}" download="${f}">Download</a></div>
+        </div>
+      `).join('');
+    });
+  </script>
+</body>
+</html>

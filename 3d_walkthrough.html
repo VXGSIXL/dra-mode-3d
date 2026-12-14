@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DRA MODE — 3D Backyard Kit Walkthrough</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --glass-bg: rgba(12, 20, 34, 0.56);
+      --glass-bg-strong: rgba(10, 18, 30, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.2);
+      --glass-highlight: rgba(255, 255, 255, 0.34);
+      --emerald: #34d399;
+      --emerald-deep: #059669;
+      --gold: #fde047;
+      --amber: #f59e0b;
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #dceef8;
+      font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #canvas-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    #canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    /* 3D-Tracked Air Callout Pins Layer */
+    #label-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      overflow: hidden;
+      transition: opacity 0.25s ease;
+    }
+
+    #label-layer.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .air-pin {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: auto;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px 6px 9px;
+      border-radius: 999px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.35;
+      white-space: nowrap;
+      color: #f8fafc;
+      background: rgba(10, 22, 34, 0.64);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow:
+        0 10px 28px rgba(0, 0, 0, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(16px) saturate(170%);
+      -webkit-backdrop-filter: blur(16px) saturate(170%);
+      will-change: transform, opacity;
+      transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .air-pin:hover,
+    .air-pin.active {
+      background: rgba(6, 78, 59, 0.84);
+      border-color: rgba(253, 224, 71, 0.92);
+      box-shadow:
+        0 0 24px rgba(52, 211, 153, 0.48),
+        0 12px 30px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      z-index: 20;
+    }
+
+    .air-pin .pin-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    .air-pin.pin-fish .pin-dot { background: #38bdf8; color: #38bdf8; }
+    .air-pin.pin-plant1 .pin-dot { background: #4ade80; color: #4ade80; }
+    .air-pin.pin-plant2 .pin-dot { background: #a3e635; color: #a3e635; }
+    .air-pin.pin-chicken .pin-dot { background: #facc15; color: #facc15; }
+
+    /* Apple Liquid-Glass Top HUD */
+    .hud-top {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: 14px;
+      right: 14px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+
+    .glass-surface {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 14px 36px rgba(2, 6, 23, 0.32),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(22px) saturate(185%);
+      -webkit-backdrop-filter: blur(22px) saturate(185%);
+    }
+
+    .brand-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: #ffffff;
+      max-width: 100%;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fde047, #34d399);
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.85);
+      flex-shrink: 0;
+    }
+
+    .brand-pill span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .step-pills {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 7px;
+      border-radius: 999px;
+      flex-wrap: wrap;
+    }
+
+    .step-pill {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      font-family: 'Prompt', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .step-pill:hover {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .step-pill.active {
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      border-color: rgba(254, 240, 138, 0.9);
+      color: #17130a;
+      box-shadow: 0 0 16px rgba(253, 224, 71, 0.55);
+      transform: scale(1.06);
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .glass-btn {
+      pointer-events: auto;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: var(--glass-bg);
+      color: #f8fafc;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      box-shadow:
+        0 8px 22px rgba(2, 6, 23, 0.24),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: all 0.18s ease;
+    }
+
+    .glass-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      border-color: rgba(255, 255, 255, 0.42);
+      transform: translateY(-1px);
+    }
+
+    .glass-btn.active {
+      background: rgba(16, 185, 129, 0.85);
+      border-color: rgba(110, 231, 183, 0.95);
+      color: #022c22;
+      box-shadow: 0 0 18px rgba(52, 211, 153, 0.45);
+    }
+
+    .glass-btn.primary {
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      border-color: rgba(254, 240, 138, 0.95);
+      color: #17130a;
+      font-weight: 700;
+    }
+
+    .glass-btn.primary:hover {
+      filter: brightness(1.06);
+      background: linear-gradient(135deg, #fef08a, #fbbf24);
+    }
+
+    /* Free-look WASD helper pill */
+    .freelook-hint {
+      position: fixed;
+      top: 64px;
+      right: 14px;
+      z-index: 28;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      color: #ecfdf5;
+      background: rgba(6, 78, 59, 0.72);
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .freelook-hint.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Bottom-Left Compact Liquid-Glass Card (max-w-md, max-h-[38vh]) */
+    .step-card {
+      position: fixed;
+      left: 14px;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      z-index: 30;
+      width: min(28rem, calc(100vw - 28px));
+      max-height: min(38vh, calc(100vh - 150px));
+      overflow-y: auto;
+      border-radius: 22px;
+      padding: 15px 17px 14px;
+      background: var(--glass-bg-strong);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow:
+        0 22px 52px rgba(2, 6, 23, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      backdrop-filter: blur(26px) saturate(190%);
+      -webkit-backdrop-filter: blur(26px) saturate(190%);
+      pointer-events: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+    }
+
+    .step-card::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .step-card::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .step-card::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+    }
+
+    .step-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 11px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(253, 224, 71, 0.95), rgba(245, 158, 11, 0.95));
+      color: #17130a;
+      font-family: 'Prompt', sans-serif;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .step-counter {
+      font-family: 'Prompt', sans-serif;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.1);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .step-title {
+      font-family: 'Prompt', sans-serif;
+      font-size: 16.5px;
+      font-weight: 700;
+      line-height: 1.38;
+      color: #ffffff;
+      margin-bottom: 7px;
+    }
+
+    .step-body {
+      font-family: 'Sarabun', sans-serif;
+      font-size: 13.5px;
+      line-height: 1.56;
+      color: #e2e8f0;
+    }
+
+    .step-body p + ul,
+    .step-body ul {
+      margin-top: 5px;
+      padding-left: 18px;
+    }
+
+    .step-body li + li {
+      margin-top: 3px;
+    }
+
+    .step-body strong {
+      color: #fef08a;
+      font-weight: 700;
+    }
+
+    .step-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .step-nav .glass-btn {
+      flex: 1;
+      justify-content: center;
+      padding: 8px 12px;
+    }
+
+    .glass-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Responsive adjustments for smaller screens */
+    @media (max-width: 768px) {
+      .hud-top {
+        top: max(8px, env(safe-area-inset-top));
+        left: 10px;
+        right: 10px;
+        gap: 7px;
+      }
+
+      .brand-pill {
+        padding: 6px 12px;
+        font-size: 12px;
+        width: 100%;
+        justify-content: center;
+      }
+
+      .step-pills {
+        order: 2;
+        padding: 4px 6px;
+        gap: 4px;
+      }
+
+      .step-pill {
+        width: 25px;
+        height: 25px;
+        font-size: 11px;
+      }
+
+      .top-actions {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+        gap: 5px;
+      }
+
+      .glass-btn {
+        padding: 6px 10px;
+        font-size: 11.5px;
+      }
+
+      .freelook-hint {
+        display: none;
+      }
+
+      .step-card {
+        left: 10px;
+        right: 10px;
+        bottom: max(10px, env(safe-area-inset-bottom));
+        width: auto;
+        max-width: calc(100vw - 20px);
+        max-height: min(38vh, calc(100vh - 175px));
+        padding: 12px 14px;
+        border-radius: 18px;
+      }
+
+      .step-title {
+        font-size: 15px;
+      }
+
+      .step-body {
+        font-size: 13px;
+      }
+
+      .air-pin {
+        font-size: 10.5px;
+        padding: 4px 10px 4px 7px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <div id="label-layer" aria-label="3D Layer Callout Pins"></div>
+
+  <header class="hud-top">
+    <div class="brand-pill glass-surface">
+      <span class="brand-dot"></span>
+      <span>DRA MODE — 3D Backyard Kit Walkthrough</span>
+    </div>
+
+    <div class="step-pills glass-surface" id="step-pills" role="tablist" aria-label="Walkthrough Steps"></div>
+
+    <div class="top-actions">
+      <button type="button" class="glass-btn active" id="btnTogglePins">🏷️ ซ่อน/แสดงป้าย 3D</button>
+      <button type="button" class="glass-btn" id="btnFreeLook">🚶 โหมดเดินอิสระ (Free Look)</button>
+      <button type="button" class="glass-btn" id="btnResetCam">🎯 รีเซ็ตมุมกล้อง</button>
+    </div>
+  </header>
+
+  <div class="freelook-hint" id="freelookHint">
+    WASD เดินสำรวจ · Q / E ลง-ขึ้น · ลากเมาส์หมุนมุมมอง
+  </div>
+
+  <aside class="step-card" id="stepCard" aria-live="polite">
+    <div class="step-meta">
+      <span class="step-badge" id="stepBadge"></span>
+      <span class="step-counter" id="stepCounter"></span>
+    </div>
+    <h1 class="step-title" id="stepTitle"></h1>
+    <div class="step-body" id="stepBody"></div>
+    <div class="step-nav">
+      <button type="button" class="glass-btn" id="btnPrev">◀ ก่อนหน้า</button>
+      <button type="button" class="glass-btn primary" id="btnNext">ถัดไป ▶</button>
+    </div>
+  </aside>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="astra_textures_env.js"></script>
+  <script src="astra_4layer_kit.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      // Exact Thai STEPS from _steps_extract.js, with camera framing tuned for the hero 4-Layer Kit at [0, 0, 0]
+      // and neighboring backyard kits / village hub.
+      const STEPS = [
+        {
+          badge: 'Part 1 · ชุดฟาร์มสวนหลังบ้าน 4 ชั้น (2×1 ม.)',
+          title: '🌱 ฟาร์ม 3-in-1 (2×1 ม.) ในสวนหลังบ้านทุกหลัง',
+          cam: [4.3, 3.05, 4.9], tgt: [0.05, 1.45, 0], wsIdx: [0, 1, 14],
+          html: '<p>ติดตั้ง<strong>ชุดฟาร์มแนวตั้ง 4 ชั้น ขนาดกะทัดรัด 2 × 1 ม. ต่อชั้น</strong> ไว้ในสวนหลังบ้านมีรั้วล้อมของ<strong>บ้านทุกหลังในหมู่บ้าน</strong> ครบทั้ง <strong>ปลา + ผัก 2 ชั้น + ไก่ไข่</strong>:</p><ul><li><strong>ชั้นที่ 1 (ล่าง):</strong> บ่อปลา (2×1 ม.) · <strong>ชั้นที่ 2–3:</strong> แปลงผัก 2 ชั้น (2×1 ม.) · <strong>ชั้นที่ 4 (บน):</strong> เล้าไก่ไข่ (2×1 ม.)</li></ul>'
+        },
+        {
+          badge: 'Part 2 · ชั้นที่ 1 บ่อปลา & Aquaponics',
+          title: '🐟 ชั้นที่ 1 (2×1 ม.) — บ่อปลา + ท่อ PVC ปั๊มน้ำขึ้นบน',
+          cam: [2.15, 1.15, 2.35], tgt: [0.18, 0.55, 0], wsIdx: [14, 15],
+          html: '<ul><li><strong>ชั้นที่ 1 (y = 0–1.05 ม., 2×1 ม.):</strong> บ่อเลี้ยงปลาหมุนเวียน พร้อม<strong>ท่อ PVC สีฟ้า</strong>สูบน้ำขี้ปลาที่มีธาตุอาหารขึ้นไปรดแปลงผักชั้นที่ 2 และ 3</li><li><strong>กรองน้ำสะอาดกลับบ่อ:</strong> รากผักช่วยกรองน้ำให้สะอาดแล้วไหลกลับลงบ่อปลา ประหยัดน้ำและพื้นที่</li></ul>'
+        },
+        {
+          badge: 'Part 3 · ถังหนอน BSF (Zero Waste)',
+          title: '🪱 ถังหนอน BSF ข้างชุดฟาร์มในสวนหลังบ้าน',
+          cam: [3.65, 1.5, 2.35], tgt: [1.55, 0.52, 0.12], wsIdx: [15, 16],
+          html: '<ul><li>วาง<strong>ถังหมักหนอน BSF ขนาดกะทัดรัด</strong> ข้างชุดฟาร์ม 4 ชั้นในสวนหลังบ้านทุกหลัง</li><li>นำเศษอาหารเหลือทิ้งจากครัวเรือนมาเลี้ยงหนอนโปรตีนสูงเพื่อเป็นอาหารปลาในชั้นที่ 1 ช่วย<strong>ลดต้นทุนค่าอาหารปลา</strong> และลดขยะอาหาร</li></ul>'
+        },
+        {
+          badge: 'Part 4 · ชั้นที่ 2–3 แปลงผัก 2 ชั้น',
+          title: '🥬 ชั้นที่ 2 & 3 (2×1 ม.) — แปลงผักใบเขียว & มะเขือเทศ',
+          cam: [-2.45, 2.05, 2.55], tgt: [0, 1.55, 0], wsIdx: [15, 16],
+          html: '<ul><li><strong>ชั้นที่ 2 (แปลงผักชั้นที่ 2, 2×1 ม.):</strong> ปลูกผักใบเขียวรับน้ำปุ๋ยจากบ่อปลาด้านล่าง</li><li><strong>ชั้นที่ 3 (แปลงผักชั้นที่ 3, 2×1 ม.):</strong> ปลูกผักสวนครัวและมะเขือเทศแดงสด รับแสงแดดทั่วถึงและปุ๋ยจากชั้นบน</li></ul>'
+        },
+        {
+          badge: 'Part 5 · ชั้นที่ 4 เล้าไก่ไข่',
+          title: '🐔 ชั้นที่ 4 (2×1 ม.) — เล้าไก่ไข่หลังคาจั่ว + ไข่สด',
+          cam: [2.25, 3.15, 2.45], tgt: [0, 2.55, 0], wsIdx: [16, 17],
+          html: '<ul><li><strong>ชั้นที่ 4 (บนสุด, 2×1 ม.):</strong> เล้าไก่ไข่หลังคาจั่ว เก็บ<strong>ไข่ไก่สด</strong>ทุกวันไว้บริโภคและจัดชุดอาหาร</li><li>มูลไก่จากชั้นบนนำมาทำปุ๋ยบำรุงแปลงผักชั้นที่ 2–3 ครบวงจรเกื้อกูลกันในพื้นที่เพียง 2×1 เมตร</li></ul>'
+        },
+        {
+          badge: 'Part 6 · จัดชุดอาหาร (Food Kit Hub)',
+          title: '📦 แพ็กชุดอาหาร 10–20 บาท (ผัก + ปลา + ไข่)',
+          cam: [7.6, 2.65, 7.25], tgt: [4.5, 1.05, 4.0], wsIdx: [4, 14, 15],
+          html: '<ul><li>นำผลผลิตสดใหม่จากสวนหลังบ้านทุกหลังมารวมที่ลานกลางหมู่บ้าน จัดเป็น<strong>ชุดอาหารพร้อมปรุง</strong> ชุดละ <strong>10–20 บาท</strong> (มีระบบผ่อนวันละ 10 บาท)</li><li>ใช้โมเดล <strong>"ซื้อ 1 แถม 1"</strong> นำกำไรไปแจกฟรีให้ผู้ป่วยติดเตียงและเด็กยากไร้</li></ul>'
+        },
+        {
+          badge: 'Part 7 · สวนหลังบ้านทุกหลัง & ส่งถึงหน้าบ้าน',
+          title: '🏠 ติดตั้งครบทุกหลัง + ส่งชุดอาหารถึงหน้าบ้าน',
+          cam: [13.5, 9.8, 15.8], tgt: [0, 1.45, -2.5], wsIdx: [18, 19],
+          html: '<p>ทุกหลังคาเรือนมี<strong>สวนหลังบ้านพร้อมชุดฟาร์ม 4 ชั้น (ปลา-ผัก-ผัก-ไก่ ขนาด 2×1 ม.) + ถังหนอน BSF</strong> ผลิตอาหารเองได้จริง พร้อมระบบ<strong>ส่งชุดอาหารถึงหน้าบ้าน</strong>ให้ทุกคนในชุมชนเข้าถึงอาหารสดครบ 5 หมู่!</p>'
+        }
+      ];
+
+      // -----------------------------------------------------------------------
+      // Scene, Camera, Renderer, Controls
+      // -----------------------------------------------------------------------
+      const wrap = document.getElementById('canvas-wrap');
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 240);
+      camera.position.set(STEPS[0].cam[0], STEPS[0].cam[1], STEPS[0].cam[2]);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      wrap.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.maxPolarAngle = Math.PI / 2 - 0.02;
+      controls.minDistance = 0.8;
+      controls.maxDistance = 55;
+      controls.screenSpacePanning = true;
+      controls.target.set(STEPS[0].tgt[0], STEPS[0].tgt[1], STEPS[0].tgt[2]);
+
+      // -----------------------------------------------------------------------
+      // Environment & 3x 4-Layer Backyard Kits (Hero + 2 Neighboring Yards)
+      // -----------------------------------------------------------------------
+      const textures = window.AstraEnv.createPBRTextures();
+      window.AstraEnv.buildEnvironment(scene, textures);
+
+      const kits = [];
+
+      // Hero 4-Layer Kit at center backyard (0, 0, 0)
+      const heroKit = window.AstraKit.build4LayerKit(textures, 1);
+      heroKit.group.position.set(0, 0, 0);
+      scene.add(heroKit.group);
+      kits.push(heroKit);
+
+      // Helper to ground neighboring kits on a clean stone pad
+      function placeNeighborKit(x, z, rotY) {
+        const padMat = new THREE.MeshStandardMaterial({
+          map: textures.stonePath,
+          color: 0xe6ddd0,
+          roughness: 0.9
+        });
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.03, 2.2), padMat);
+        pad.position.set(x, 0.015, z);
+        pad.rotation.y = rotY;
+        pad.receiveShadow = true;
+        scene.add(pad);
+
+        const kit = window.AstraKit.build4LayerKit(textures, 1);
+        kit.group.position.set(x, 0, z);
+        kit.group.rotation.y = rotY;
+        scene.add(kit.group);
+        kits.push(kit);
+        return kit;
+      }
+
+      // 2 neighboring backyard 4-Layer Kits demonstrating the Sell-to-House-House Backyard Kit model
+      placeNeighborKit(-10.5, -5.7, 0.28);
+      placeNeighborKit(10.5, -5.7, -0.28);
+
+      // -----------------------------------------------------------------------
+      // Supporting Scene Props (BSF Worm Bin beside hero kit + Food Kit Hub)
+      // -----------------------------------------------------------------------
+      function buildBSFWormBin(x, z) {
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1e3a2f, roughness: 0.55, metalness: 0.1 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.4 });
+        const lidMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.48, metalness: 0.12 });
+        const compostMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.92 });
+        const larvaMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.65 });
+        const bucketMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 });
+
+        // Base stand
+        const stand = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.08, 0.56), trimMat);
+        stand.position.y = 0.04;
+        stand.castShadow = true;
+        stand.receiveShadow = true;
+        g.add(stand);
+
+        // Main composter bin body
+        const bin = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.68, 0.50), bodyMat);
+        bin.position.y = 0.42;
+        bin.castShadow = true;
+        bin.receiveShadow = true;
+        g.add(bin);
+
+        // Compost surface & BSF larvae inside upper rim
+        const soil = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.06, 0.44), compostMat);
+        soil.position.y = 0.74;
+        g.add(soil);
+
+        for (let i = 0; i < 14; i++) {
+          const larv = new THREE.Mesh(new THREE.SphereGeometry(0.015, 6, 6), larvaMat);
+          larv.scale.set(1.6, 0.7, 0.7);
+          larv.position.set(-0.22 + ((i * 37) % 100) / 100 * 0.44, 0.775, -0.14 + ((i * 53) % 100) / 100 * 0.28);
+          larv.rotation.y = i * 0.9;
+          g.add(larv);
+        }
+
+        // Propped-open hinged green lid
+        const lidPivot = new THREE.Group();
+        lidPivot.position.set(0, 0.76, -0.25);
+        lidPivot.rotation.x = -0.52;
+        const lid = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.04, 0.54), lidMat);
+        lid.position.set(0, 0.02, 0.27);
+        lid.castShadow = true;
+        lidPivot.add(lid);
+        g.add(lidPivot);
+
+        // Side harvest chute + feed bucket
+        const chute = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.22, 12), trimMat);
+        chute.rotation.z = Math.PI * 0.35;
+        chute.position.set(-0.40, 0.36, 0.06);
+        chute.castShadow = true;
+        g.add(chute);
+
+        const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.085, 0.24, 16), bucketMat);
+        bucket.position.set(-0.44, 0.12, 0.16);
+        bucket.castShadow = true;
+        bucket.receiveShadow = true;
+        g.add(bucket);
+
+        scene.add(g);
+      }
+
+      function buildFoodKitHub(x, z) {
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+        g.rotation.y = -0.35;
+
+        const woodMat = new THREE.MeshStandardMaterial({ map: textures.woodPlanks, roughness: 0.76 });
+        const steelMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.38 });
+        const roofMat = new THREE.MeshStandardMaterial({ map: textures.corrugatedMetal, color: 0xe2e8f0, metalness: 0.5, roughness: 0.42 });
+        const crateMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.65 });
+        const basketMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.75 });
+        const coolerMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.38 });
+        const veggieMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.6 });
+        const tomatoMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 });
+        const eggMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.45 });
+
+        // Stone deck under hub
+        const deck = new THREE.Mesh(
+          new THREE.BoxGeometry(2.7, 0.04, 1.9),
+          new THREE.MeshStandardMaterial({ map: textures.stonePath, color: 0xebe3d5, roughness: 0.9 })
+        );
+        deck.position.y = 0.02;
+        deck.receiveShadow = true;
+        g.add(deck);
+
+        // 4 canopy posts
+        [[-1.1, -0.7], [1.1, -0.7], [-1.1, 0.7], [1.1, 0.7]].forEach(([px, pz]) => {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.2, 0.07), steelMat);
+          post.position.set(px, 1.1, pz);
+          post.castShadow = true;
+          g.add(post);
+        });
+
+        // Sloped canopy roof
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.05, 1.85), roofMat);
+        roof.position.set(0, 2.22, 0);
+        roof.rotation.x = 0.14;
+        roof.castShadow = true;
+        roof.receiveShadow = true;
+        g.add(roof);
+
+        // Wooden packing table
+        const tableTop = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.06, 0.95), woodMat);
+        tableTop.position.set(0, 0.84, 0);
+        tableTop.castShadow = true;
+        tableTop.receiveShadow = true;
+        g.add(tableTop);
+
+        [[-0.88, -0.38], [0.88, -0.38], [-0.88, 0.38], [0.88, 0.38]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.82, 0.06), woodMat);
+          leg.position.set(lx, 0.41, lz);
+          leg.castShadow = true;
+          g.add(leg);
+        });
+
+        // Food kit baskets (10-20 THB sets)
+        [-0.58, 0.02].forEach((bx) => {
+          const basket = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.34), basketMat);
+          basket.position.set(bx, 0.95, 0.08);
+          basket.castShadow = true;
+          g.add(basket);
+
+          for (let v = 0; v < 4; v++) {
+            const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.065, 0), veggieMat);
+            leaf.position.set(bx - 0.1 + v * 0.065, 1.06, 0.05);
+            g.add(leaf);
+          }
+          const tom = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), tomatoMat);
+          tom.position.set(bx + 0.08, 1.06, 0.15);
+          g.add(tom);
+        });
+
+        // Fresh egg carton tray
+        const tray = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.05, 0.24), crateMat);
+        tray.position.set(0.56, 0.895, 0.12);
+        tray.castShadow = true;
+        g.add(tray);
+        for (let ex = 0; ex < 3; ex++) {
+          for (let ez = 0; ez < 2; ez++) {
+            const egg = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), eggMat);
+            egg.scale.set(1, 1.28, 1);
+            egg.position.set(0.47 + ex * 0.085, 0.94, 0.06 + ez * 0.11);
+            g.add(egg);
+          }
+        }
+
+        // Insulated fish cooler box beside table
+        const cooler = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.36, 0.36), coolerMat);
+        cooler.position.set(-0.62, 0.20, 0.38);
+        cooler.castShadow = true;
+        cooler.receiveShadow = true;
+        g.add(cooler);
+
+        // Price sign board ("ชุดอาหาร 10-20 ฿")
+        const signCanvas = document.createElement('canvas');
+        signCanvas.width = 512;
+        signCanvas.height = 160;
+        const sctx = signCanvas.getContext('2d');
+        sctx.fillStyle = '#064e3b';
+        sctx.fillRect(0, 0, 512, 160);
+        sctx.strokeStyle = '#fde047';
+        sctx.lineWidth = 10;
+        sctx.strokeRect(8, 8, 496, 144);
+        sctx.fillStyle = '#fde047';
+        sctx.font = 'bold 42px sans-serif';
+        sctx.textAlign = 'center';
+        sctx.fillText('ชุดอาหาร 10–20 ฿', 256, 72);
+        sctx.fillStyle = '#ecfdf5';
+        sctx.font = 'bold 28px sans-serif';
+        sctx.fillText('ผัก + ปลา + ไข่ (ซื้อ 1 แถม 1)', 256, 122);
+
+        const signTex = new THREE.CanvasTexture(signCanvas);
+        signTex.encoding = THREE.sRGBEncoding;
+        const signBoard = new THREE.Mesh(
+          new THREE.BoxGeometry(1.5, 0.44, 0.05),
+          new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.45 })
+        );
+        signBoard.position.set(0, 2.02, 0.88);
+        signBoard.castShadow = true;
+        g.add(signBoard);
+
+        scene.add(g);
+      }
+
+      buildBSFWormBin(1.82, 0.14);
+      buildFoodKitHub(4.5, 4.0);
+
+      // -----------------------------------------------------------------------
+      // Floating HTML 3D-Tracked Air Callout Pins on the Hero Kit's 4 Layers
+      // -----------------------------------------------------------------------
+      const labelLayer = document.getElementById('label-layer');
+      const pinDefs = [
+        {
+          id: 'fish',
+          cls: 'pin-fish',
+          stepIdx: 1,
+          text: 'ชั้น 1: บ่อปลา (2×1 ม.)',
+          localPos: heroKit.layerAnchors.fish.clone().add(new THREE.Vector3(-1.12, 0.04, 0.22))
+        },
+        {
+          id: 'plant1',
+          cls: 'pin-plant1',
+          stepIdx: 3,
+          text: 'ชั้น 2: แปลงผักไฮโดรฯ 1',
+          localPos: heroKit.layerAnchors.plant1.clone().add(new THREE.Vector3(1.12, 0.04, 0.22))
+        },
+        {
+          id: 'plant2',
+          cls: 'pin-plant2',
+          stepIdx: 3,
+          text: 'ชั้น 3: แปลงผักไฮโดรฯ 2',
+          localPos: heroKit.layerAnchors.plant2.clone().add(new THREE.Vector3(-1.12, 0.04, 0.22))
+        },
+        {
+          id: 'chicken',
+          cls: 'pin-chicken',
+          stepIdx: 4,
+          text: 'ชั้น 4: เล้าไก่ไข่ (2×1 ม.)',
+          localPos: heroKit.layerAnchors.chicken.clone().add(new THREE.Vector3(1.12, 0.10, 0.22))
+        }
+      ];
+
+      const pinElements = pinDefs.map((def) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'air-pin ' + def.cls;
+        btn.innerHTML = '<span class="pin-dot"></span><span>' + def.text + '</span>';
+        btn.addEventListener('click', () => goStep(def.stepIdx));
+        labelLayer.appendChild(btn);
+        return {
+          def,
+          el: btn,
+          worldPos: new THREE.Vector3()
+        };
+      });
+
+      const projVec = new THREE.Vector3();
+      function updatePins() {
+        if (!pinsVisible) return;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        heroKit.group.updateMatrixWorld();
+
+        for (let i = 0; i < pinElements.length; i++) {
+          const item = pinElements[i];
+          item.worldPos.copy(item.def.localPos).applyMatrix4(heroKit.group.matrixWorld);
+          projVec.copy(item.worldPos).project(camera);
+
+          const inFront = projVec.z >= -1 && projVec.z <= 1;
+          const sx = (projVec.x * 0.5 + 0.5) * w;
+          const sy = (-projVec.y * 0.5 + 0.5) * h;
+          const inBounds = sx > -80 && sx < w + 80 && sy > 52 && sy < h - 40;
+
+          if (inFront && inBounds) {
+            item.el.style.display = 'inline-flex';
+            item.el.style.transform = 'translate3d(' + sx.toFixed(1) + 'px, ' + sy.toFixed(1) + 'px, 0) translate(-50%, -50%)';
+          } else {
+            item.el.style.display = 'none';
+          }
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // HUD Navigation, Camera Flythrough & Free Look (WASD)
+      // -----------------------------------------------------------------------
+      let curStep = 0;
+      let pinsVisible = true;
+      let freeLookMode = false;
+      let isFlying = false;
+      const targetCam = new THREE.Vector3(...STEPS[0].cam);
+      const targetLook = new THREE.Vector3(...STEPS[0].tgt);
+
+      const pillsWrap = document.getElementById('step-pills');
+      const stepBadge = document.getElementById('stepBadge');
+      const stepCounter = document.getElementById('stepCounter');
+      const stepTitle = document.getElementById('stepTitle');
+      const stepBody = document.getElementById('stepBody');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnTogglePins = document.getElementById('btnTogglePins');
+      const btnFreeLook = document.getElementById('btnFreeLook');
+      const btnResetCam = document.getElementById('btnResetCam');
+      const freelookHint = document.getElementById('freelookHint');
+
+      const pillEls = STEPS.map((_, idx) => {
+        const p = document.createElement('button');
+        p.type = 'button';
+        p.className = 'step-pill';
+        p.textContent = String(idx + 1);
+        p.title = STEPS[idx].title;
+        p.addEventListener('click', () => goStep(idx));
+        pillsWrap.appendChild(p);
+        return p;
+      });
+
+      function goStep(index) {
+        curStep = Math.max(0, Math.min(STEPS.length - 1, index));
+        const st = STEPS[curStep];
+
+        stepBadge.textContent = st.badge;
+        stepCounter.textContent = (curStep + 1) + ' / ' + STEPS.length;
+        stepTitle.textContent = st.title;
+        stepBody.innerHTML = st.html;
+
+        pillEls.forEach((p, idx) => p.classList.toggle('active', idx === curStep));
+        pinElements.forEach((item) => item.el.classList.toggle('active', item.def.stepIdx === curStep));
+
+        btnPrev.disabled = curStep === 0;
+        btnNext.disabled = curStep === STEPS.length - 1;
+
+        targetCam.set(st.cam[0], st.cam[1], st.cam[2]);
+        targetLook.set(st.tgt[0], st.tgt[1], st.tgt[2]);
+        isFlying = true;
+      }
+
+      btnPrev.addEventListener('click', () => goStep(curStep - 1));
+      btnNext.addEventListener('click', () => goStep(curStep + 1));
+
+      btnTogglePins.addEventListener('click', () => {
+        pinsVisible = !pinsVisible;
+        labelLayer.classList.toggle('hidden', !pinsVisible);
+        btnTogglePins.classList.toggle('active', pinsVisible);
+      });
+
+      btnResetCam.addEventListener('click', () => {
+        const st = STEPS[curStep];
+        targetCam.set(st.cam[0], st.cam[1], st.cam[2]);
+        targetLook.set(st.tgt[0], st.tgt[1], st.tgt[2]);
+        isFlying = true;
+      });
+
+      const lookDir = new THREE.Vector3();
+      btnFreeLook.addEventListener('click', () => {
+        freeLookMode = !freeLookMode;
+        btnFreeLook.classList.toggle('active', freeLookMode);
+        freelookHint.classList.toggle('visible', freeLookMode);
+
+        if (freeLookMode) {
+          isFlying = false;
+          camera.getWorldDirection(lookDir);
+          controls.target.copy(camera.position).addScaledVector(lookDir, 2.2);
+          controls.minDistance = 0.25;
+          controls.maxDistance = 85;
+          controls.maxPolarAngle = Math.PI * 0.495;
+        } else {
+          controls.minDistance = 0.8;
+          controls.maxDistance = 55;
+          controls.maxPolarAngle = Math.PI / 2 - 0.02;
+        }
+      });
+
+      // Immediately yield flythrough control when user interacts with OrbitControls
+      controls.addEventListener('start', () => {
+        isFlying = false;
+      });
+
+      // Keyboard navigation & WASD free movement
+      const keys = {};
+      window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+        if (e.key === 'ArrowRight') goStep(curStep + 1);
+        else if (e.key === 'ArrowLeft') goStep(curStep - 1);
+        else if (e.key >= '1' && e.key <= '7') goStep(parseInt(e.key, 10) - 1);
+      });
+      window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+      });
+
+      const fwdVec = new THREE.Vector3();
+      const rightVec = new THREE.Vector3();
+      const moveDelta = new THREE.Vector3();
+
+      function handleFreeMove(dt) {
+        const speed = (freeLookMode ? 7.5 : 6.0) * dt;
+        let moved = false;
+
+        camera.getWorldDirection(fwdVec);
+        fwdVec.y = 0;
+        if (fwdVec.lengthSq() > 1e-6) fwdVec.normalize();
+        rightVec.crossVectors(fwdVec, camera.up).normalize();
+        moveDelta.set(0, 0, 0);
+
+        if (keys['KeyW']) { moveDelta.addScaledVector(fwdVec, speed); moved = true; }
+        if (keys['KeyS']) { moveDelta.addScaledVector(fwdVec, -speed); moved = true; }
+        if (keys['KeyD']) { moveDelta.addScaledVector(rightVec, speed); moved = true; }
+        if (keys['KeyA']) { moveDelta.addScaledVector(rightVec, -speed); moved = true; }
+        if (keys['KeyE'] || keys['Space']) { moveDelta.y += speed * 0.7; moved = true; }
+        if (keys['KeyQ']) { moveDelta.y -= speed * 0.7; moved = true; }
+
+        if (moved) {
+          isFlying = false;
+          camera.position.add(moveDelta);
+          controls.target.add(moveDelta);
+          if (camera.position.y < 0.75) {
+            const lift = 0.75 - camera.position.y;
+            camera.position.y = 0.75;
+            controls.target.y += lift;
+          }
+        }
+      }
+
+      // Initialize Step 0
+      goStep(0);
+      isFlying = false;
+
+      // -----------------------------------------------------------------------
+      // 60fps Animation Loop
+      // -----------------------------------------------------------------------
+      const clock = new THREE.Clock();
+      let prevTime = 0;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+        const dt = Math.min(t - prevTime, 0.08);
+        prevTime = t;
+
+        handleFreeMove(dt);
+
+        if (isFlying) {
+          const alpha = 1 - Math.exp(-5.2 * dt);
+          camera.position.lerp(targetCam, alpha);
+          controls.target.lerp(targetLook, alpha);
+          if (camera.position.distanceTo(targetCam) < 0.04 && controls.target.distanceTo(targetLook) < 0.04) {
+            camera.position.copy(targetCam);
+            controls.target.copy(targetLook);
+            isFlying = false;
+          }
+        }
+
+        for (let i = 0; i < kits.length; i++) {
+          kits[i].update(t);
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+        updatePins();
+      }
+
+      animate();
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ภารกิจพิชิตความหิวโหย! — สไลด์ DRA-MODE (10 หน้า)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700;800&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #07130d; color: #f8fafc; font-family: 'Sarabun', 'Kanit', sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .topbar {
+    width: min(1080px, 100%); display: flex; justify-content: space-between; align-items: center;
+    gap: 10px; margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .btn {
+    padding: 8px 16px; line-height: 1.45; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2);
+    background: #0f172a; color: #fff; font-family: 'Kanit', sans-serif; font-weight: 700; font-size: 13.5px;
+    cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn.gold { background: linear-gradient(135deg, #fde047, #f59e0b); color: #17130a; border-color: #fef08a; }
+  .slide-card {
+    width: min(1080px, 100%); min-height: 540px; border-radius: 26px; padding: 34px 38px;
+    background: radial-gradient(circle at top right, rgba(16,185,129,0.22), rgba(9,24,18,0.96) 65%);
+    border: 2px solid rgba(52,211,153,0.45); box-shadow: 0 24px 70px rgba(0,0,0,0.55);
+    display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+  }
+  .badge {
+    display: inline-block; align-self: flex-start; padding: 5px 15px; line-height: 1.45;
+    border-radius: 999px; background: #fde047; color: #17130a; font-family: 'Kanit'; font-weight: 800; font-size: 13.5px;
+  }
+  h1 { font-family: 'Kanit', sans-serif; font-size: clamp(24px, 3.2vw, 36px); line-height: 1.35; color: #ecfdf5; margin-top: 8px; }
+  .content { font-size: clamp(16px, 1.8vw, 20px); line-height: 1.65; color: #e2e8f0; margin-top: 12px; }
+  .content ul { padding-left: 24px; }
+  .content li + li { margin-top: 6px; }
+  .thumbs { display: flex; gap: 10px; overflow-x: auto; padding-top: 8px; }
+  .thumbs img { width: 110px; height: 78px; object-fit: cover; border-radius: 10px; border: 2px solid rgba(255,255,255,0.35); cursor: pointer; }
+  .nav {
+    width: min(1080px, 100%); display: flex; justify-content: space-between; align-items: center;
+    gap: 10px; margin-top: 14px; flex-wrap: wrap;
+  }
+  .dots { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .dot {
+    padding: 6px 12px; line-height: 1.45; border-radius: 10px; border: 0;
+    background: rgba(255,255,255,0.12); color: #fff; font-family: 'Kanit'; font-weight: 700; cursor: pointer;
+  }
+  .dot.on { background: #10b981; color: #022c22; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div style="font-family:Kanit; font-weight:800; font-size:17px; color:#fde047;">🌾 โครงงาน DRA-MODE ป.5 — สไลด์นำเสนอ 10 หน้า</div>
+  <div style="display:flex; gap:8px;">
+    <a class="btn gold" href="./3d_walkthrough.html">🧊 เปิดโหมด 3D Walkthrough</a>
+  </div>
+</div>
+
+<div class="slide-card">
+  <div>
+    <div class="badge" id="badge"></div>
+    <h1 id="title"></h1>
+    <div class="content" id="body"></div>
+  </div>
+  <div class="thumbs" id="thumbs"></div>
+</div>
+
+<div class="nav">
+  <button class="btn" id="prev">◀ ย้อนกลับ</button>
+  <div class="dots" id="dots"></div>
+  <button class="btn gold" id="next">หน้าถัดไป ▶</button>
+</div>
+
+<script type="module">
+let worksheets = [];
+try { worksheets = await (await fetch('./worksheets.json')).json(); } catch(e) {}
+
+const SLIDES = [
+  { badge: 'หน้า 1 · โครงงาน DRA-MODE ระดับชั้น ป.5', title: '🌍 ภารกิจพิชิตความหิวโหย! (SDG 2: Zero Hunger)', ws: [0,1],
+    html: '<p><strong>นวัตกรรมฟาร์มชุมชน 3-in-1</strong> เปลี่ยนของเหลือเป็นอาหารเพื่อทุกคน 🥦🐟🐔</p>' },
+  { badge: 'หน้า 2 · STEP 1: D - Detect the Problem', title: 'เพื่อนๆ รู้ไหม? ห้องเราเจอปัญหาอะไรใกล้ตัวบ้าง...', ws: [0,1,2],
+    html: '<ul><li>1. สารหนูปนเปื้อนในน้ำและอาหาร</li><li><strong style="color:#fde047;">2. ความเหลื่อมล้ำทางอาหาร (ของแพง คนจนเข้าไม่ถึง) ⭐</strong></li><li>3. เงินเฟ้อ ทำให้รายได้ไม่พอซื้อของกิน</li><li>4. ภัยแล้ง น้ำไม่พอทำการเกษตร</li><li>5. ดินมีสารพิษ ทำการเกษตรไม่ได้</li></ul>' },
+  { badge: 'หน้า 3 · STEP 2: R - Recognize the Problem', title: 'เราขอเลือกแก้ปัญหา: ความเหลื่อมล้ำในการเข้าถึงอาหาร!', ws: [3,4,5],
+    html: '<p>เพราะคนรายได้น้อยซื้ออาหารสด สะอาด และครบ 5 หมู่ได้ยากมากๆ เราอยากให้ทุกคนมีของกินดีๆ ในราคาถูกแบบที่ใครๆ ก็จ่ายไหว!</p>' },
+  { badge: 'หน้า 4 · STEP 3: A - Analyze & Review', title: 'วิเคราะห์ 4 ไอเดียที่คนอื่นเคยทำมาแล้ว:', ws: [6,7,8,9],
+    html: '<ul><li><strong>1. Food Bank:</strong> ดีที่ช่วยลดขยะ แต่อาหารสดเสียง่าย เก็บได้ไม่นาน</li><li><strong>2. แอป Yindii (ลดราคาอาหาร):</strong> ดีและถูก แต่ต้องมีสมาร์ทโฟน คนเฒ่าคนแก่ใช้ยาก</li><li><strong>3. ตู้ปันสุข:</strong> ได้ของฟรีและพึ่งกัน แต่อาจมีคนมาเหมาหมดตู้</li><li><strong>4. เกษตรชุมชน:</strong> ยั่งยืนมากๆ แต่ใช้พื้นที่เยอะ คนในเมืองทำยาก</li></ul>' },
+  { badge: 'หน้า 5 · STEP 4: M - Make a Conceptual Framework', title: 'จับจุดเด่นมาผสมกัน กลายเป็น...', ws: [10,11,12,13],
+    html: '<p><strong>ใช้พื้นที่น้อย + ปลูกผัก+เลี้ยงสัตว์ + ลดขยะ + ราคาถูกมาก!</strong></p><p>= ร่างกรอบแนวคิดวิธีแก้ปัญหาที่ดีที่สุด</p>' },
+  { badge: 'หน้า 6 · STEP 5: O - Outline & Design', title: 'นวัตกรรม ฟาร์มชุมชน 3-in-1 แบบขั้นบันได', ws: [14,15,16],
+    html: '<ul><li><strong>Aquaponics (น้ำขี้ปลารดผัก):</strong> ปั๊มไปรดผัก กรองน้ำสะอาดกลับลงบ่อ</li><li><strong>Zero Waste (หนอนเป็นอาหารปลา):</strong> นำเศษอาหารชุมชนมาเลี้ยงหนอนเพื่อเป็นอาหารปลา ลดต้นทุนค่าอาหาร!</li></ul>' },
+  { badge: 'หน้า 7 · เป้าหมายหลัก: ใครๆ ก็ซื้อได้!', title: 'จัดเซตสุดคุ้ม ผัก + ปลา + ไข่ สดๆ และปลอดภัยจากฟาร์มของเราเอง', ws: [4,14,15],
+    html: '<ul><li><strong>ขายถูกเวอร์!</strong> เพียงชุดละ <strong>10–20 บาท!</strong> (แถมมีระบบผ่อนจ่ายวันละ 10 บาทสำหรับคนไม่มีเงินก้อนด้วยนะ)</li><li><strong>โมเดล \'ซื้อ 1 แถม 1\' (Buy 1 Give 1):</strong> นำกำไรไปแจกฟรีให้ผู้ป่วยติดเตียงและเด็กๆ ที่ยากไร้ในชุมชน</li></ul>' },
+  { badge: 'หน้า 8 · STEP 6: D - Dissect, Test & Improve', title: 'ทดสอบการทำงานของนวัตกรรม และปรับปรุงให้ดีขึ้น 🛠️', ws: [16,17,18],
+    html: '<ul><li>1. ตอนกำลังสร้างชิ้นงาน</li><li>2. ทดลองใช้งานจริง</li><li>3. สภาพเปรียบเทียบ Before / After</li></ul>' },
+  { badge: 'หน้า 9 · STEP 7: E - Exhibit and Present', title: 'เราทำสำเร็จแล้ว! 🎉 ทุกคนมีอาหารสด สะอาด ครบ 5 หมู่กิน', ws: [18,19],
+    html: '<p>ในราคาที่ทุกคนเอื้อมถึง! ตอบโจทย์เป้าหมายโลก <strong>SDG 2: Zero Hunger</strong> แบบ 100%</p>' },
+  { badge: 'หน้า 10 · ขอบคุณที่ร่วมเดินทางไปกับพวกเรา! 🌻', title: '"เปลี่ยนเศษอาหารเป็นชีวิต เปลี่ยนความหิวโหยเป็นการแบ่งปัน"', ws: [0,19],
+    html: '<p><strong>กลุ่ม:</strong> ฟาร์มชุมชน 3-in-1 (ระดับชั้น ป.5) · <strong>Q&A ถาม-ตอบ ได้เลยจ้า!</strong></p>' }
+];
+
+let cur = 0;
+const dots = document.getElementById('dots');
+SLIDES.forEach((_, i) => {
+  const b = document.createElement('button');
+  b.className = 'dot' + (i===0?' on':'');
+  b.textContent = `${i+1}`;
+  b.addEventListener('click', () => show(i));
+  dots.appendChild(b);
+});
+
+function show(i) {
+  cur = (i + SLIDES.length) % SLIDES.length;
+  const s = SLIDES[cur];
+  document.getElementById('badge').textContent = s.badge;
+  document.getElementById('title').textContent = s.title;
+  document.getElementById('body').innerHTML = s.html;
+  const th = document.getElementById('thumbs');
+  th.innerHTML = '';
+  s.ws.forEach(wi => {
+    if (worksheets[wi]) {
+      const img = document.createElement('img');
+      img.src = './worksheets/' + worksheets[wi];
+      img.addEventListener('click', () => window.open(img.src, '_blank'));
+      th.appendChild(img);
+    }
+  });
+  [...dots.children].forEach((d, idx) => d.classList.toggle('on', idx === cur));
+}
+
+document.getElementById('prev').addEventListener('click', () => show(cur - 1));
+document.getElementById('next').addEventListener('click', () => show(cur + 1));
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') show(cur + 1);
+  if (e.key === 'ArrowLeft') show(cur - 1);
+});
+show(0);
+</script>
+</body>
+</html>

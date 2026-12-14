@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ฟาร์มชุมชน 3-in-1 (ผัก-ปลา-ไก่) — 3D Walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700;800&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #bae6fd; font-family: 'Sarabun', 'Kanit', sans-serif; color: #fff;
+  }
+  #canvas-wrap { position: fixed; inset: 0; z-index: 1; }
+  #label-layer { position: fixed; inset: 0; z-index: 10; pointer-events: none; overflow: hidden; }
+  #label-layer.hidden { display: none; }
+
+  .air-tag {
+    font-family: 'Kanit', sans-serif;
+    background: rgba(6, 78, 59, 0.88);
+    border: 1.5px solid rgba(52, 211, 153, 0.9);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    padding: 5px 11px;
+    line-height: 1.45;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+    transform: translate(-50%, -50%);
+    transition: transform .25s cubic-bezier(.16,1,.3,1), box-shadow .25s, border-color .25s;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .air-tag.gold { background: rgba(146, 64, 14, 0.9); border-color: #fde047; color: #fef9c3; }
+  .air-tag.blue { background: rgba(7, 89, 133, 0.9); border-color: #7dd3fc; color: #e0f2fe; }
+  .air-tag:hover, .air-tag.active-step {
+    transform: translate(-50%, -50%) scale(1.12);
+    box-shadow: 0 0 22px rgba(253, 224, 71, 0.85);
+    border-color: #fde047;
+    z-index: 25;
+  }
+
+  .hud-top {
+    position: fixed; top: 12px; left: 14px; right: 14px; z-index: 40;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    pointer-events: none;
+  }
+  .brand-pill {
+    pointer-events: auto; display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(15, 23, 42, 0.82); border: 1.5px solid rgba(52,211,153,0.5);
+    backdrop-filter: blur(14px); padding: 8px 18px; border-radius: 999px;
+    font-family: 'Kanit', sans-serif; font-weight: 700; font-size: 14px; line-height: 1.45;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.32);
+  }
+  .brand-pill span { color: #fde047; }
+  .top-btns { pointer-events: auto; display: flex; gap: 7px; flex-wrap: wrap; }
+
+  .btn {
+    border: 1px solid rgba(255,255,255,0.22); border-radius: 12px;
+    padding: 8px 14px; line-height: 1.45;
+    font-family: 'Kanit', sans-serif; font-weight: 700; font-size: 13px;
+    cursor: pointer; background: rgba(15,23,42,0.82); color: #fff;
+    backdrop-filter: blur(12px); transition: all .15s;
+    display: inline-flex; align-items: center; gap: 6px; overflow: visible;
+    pointer-events: auto;
+  }
+  .btn:hover { background: #10b981; color: #022c22; transform: translateY(-1px); }
+  .btn.active { background: #10b981; color: #022c22; border-color: #6ee7b7; }
+  .btn.gold { background: linear-gradient(135deg, #fde047, #f59e0b); color: #17130a; border-color: #fef08a; }
+  .btn.gold:hover { filter: brightness(1.06); color: #17130a; }
+
+  .step-panel {
+    position: fixed; left: 14px; bottom: 78px;
+    width: min(375px, calc(100vw - 28px));
+    max-height: calc(100vh - 165px);
+    overflow-y: auto;
+    z-index: 40;
+    background: rgba(9, 24, 18, 0.86); border: 1.5px solid rgba(52, 211, 153, 0.48);
+    backdrop-filter: blur(18px); border-radius: 20px; padding: 15px 18px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.52);
+    transition: transform .3s cubic-bezier(.16,1,.3,1), opacity .25s;
+    pointer-events: auto;
+  }
+  .step-panel.minimized { transform: translateY(calc(100% + 100px)); opacity: 0; pointer-events: none; }
+  .step-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .step-badge {
+    display: inline-block; padding: 4px 12px; line-height: 1.45; border-radius: 999px;
+    background: #fde047; color: #17130a; font-family: 'Kanit', sans-serif; font-weight: 800; font-size: 12px;
+  }
+  .step-panel h2 {
+    font-family: 'Kanit', sans-serif; font-size: 18px; font-weight: 800; color: #ecfdf5;
+    line-height: 1.4; margin-bottom: 7px;
+  }
+  .step-panel p, .step-panel li { font-size: 13.8px; line-height: 1.58; color: #e2e8f0; }
+  .step-panel ul { padding-left: 18px; margin-top: 4px; }
+  .step-panel li + li { margin-top: 3px; }
+  .ws-thumbs { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; padding: 2px 0 4px; }
+  .ws-thumb-wrap { position: relative; flex-shrink: 0; cursor: pointer; }
+  .ws-thumb {
+    width: 68px; height: 48px; border-radius: 9px; object-fit: cover; display: block;
+    border: 2px solid rgba(255,255,255,0.4); transition: transform .15s, border-color .15s;
+  }
+  .ws-thumb-wrap:hover .ws-thumb { transform: scale(1.06); border-color: #fde047; }
+  .ws-num {
+    position: absolute; bottom: 3px; right: 3px; background: rgba(0,0,0,0.8); color: #fde047;
+    font-family: 'Kanit'; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 5px; line-height: 1.3;
+  }
+
+  .hud-bottom {
+    position: fixed; bottom: 12px; left: 14px; right: 14px; z-index: 40;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    background: rgba(15, 23, 42, 0.86); border: 1px solid rgba(255,255,255,0.2);
+    backdrop-filter: blur(18px); padding: 8px 12px; border-radius: 16px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    pointer-events: auto;
+  }
+  .step-pills { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+  .spill {
+    padding: 6px 11px; line-height: 1.45; border-radius: 9px;
+    font-family: 'Kanit', sans-serif; font-weight: 700; font-size: 12.5px;
+    background: rgba(255,255,255,0.12); color: #e2e8f0; cursor: pointer; border: 0;
+    transition: all .15s; pointer-events: auto;
+  }
+  .spill:hover { background: rgba(255,255,255,0.25); }
+  .spill.on { background: #10b981; color: #022c22; box-shadow: 0 4px 12px rgba(16,185,129,0.45); }
+
+  .modal {
+    position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.86); backdrop-filter: blur(12px);
+    display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; gap: 12px;
+  }
+  .modal.open { display: flex; }
+  .modal-box {
+    max-width: 1040px; width: 100%; max-height: 84vh; overflow-y: auto;
+    background: #0f172a; border: 1.5px solid rgba(52,211,153,0.45); border-radius: 22px; padding: 22px;
+  }
+  .ws-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-top: 14px; }
+  .ws-card { background: #1e293b; border-radius: 14px; overflow: hidden; border: 1.5px solid rgba(255,255,255,0.14); cursor: pointer; transition: transform .15s; }
+  .ws-card:hover { transform: translateY(-2px); border-color: #fde047; }
+  .ws-card img { width: 100%; height: 140px; object-fit: cover; display: block; }
+  .ws-card div { padding: 8px 10px; font-family: 'Kanit'; font-size: 14px; line-height: 1.4; color: #fde047; text-align: center; }
+  #zoom-img { max-width: 92vw; max-height: 82vh; border-radius: 16px; border: 2px solid #fde047; display: none; cursor: zoom-out; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<div id="canvas-wrap"></div>
+<div id="label-layer"></div>
+
+<div class="hud-top">
+  <div class="brand-pill">🌾 <span>ฟาร์มชุมชน 3-in-1</span> · โครงสร้างการทำงาน 3D</div>
+  <div class="top-btns">
+    <button class="btn" id="btnTogglePanel">👁️ ซ่อนข้อความ</button>
+    <button class="btn" id="btnToggleLabels">🏷️ ซ่อนป้าย 3D</button>
+    <button class="btn" id="btnConcept">🖼️ ภาพคอนเซ็ปต์</button>
+    <button class="btn gold" id="btnGallery">📄 ใบงาน (<span id="ws-cnt">20</span>)</button>
+    <button class="btn" id="btnAuto">🔄 หมุน 360°</button>
+    <button class="btn" id="btnWalk">🚶 เดินอิสระ</button>
+  </div>
+</div>
+
+<div style="position:fixed; right:14px; bottom:78px; z-index:35; background:rgba(15,23,42,0.78); border:1px solid rgba(255,255,255,0.2); backdrop-filter:blur(10px); padding:6px 12px; border-radius:12px; font-family:Kanit,sans-serif; font-size:12px; color:#cbd5e1; pointer-events:none;">
+  🎮 เดินอิสระ: <strong style="color:#fde047;">W A S D</strong> · ขึ้น/ลง: <strong style="color:#fde047;">Q / E</strong> · หมุน/ซูม: เมาส์
+</div>
+
+<div class="step-panel" id="step-panel">
+  <div class="step-head">
+    <div class="step-badge" id="s-badge">Part 1 · ภาพรวมฟาร์ม 3-in-1</div>
+    <button class="btn" id="btnResetCam" style="padding:4px 10px; font-size:11.5px;">🎯 รีเซ็ตมุม</button>
+  </div>
+  <h2 id="s-title">🌱 นวัตกรรมฟาร์มชุมชน 3-in-1 ใจกลางหมู่บ้าน</h2>
+  <div id="s-body"></div>
+  <div class="ws-thumbs" id="s-thumbs"></div>
+</div>
+
+<div class="hud-bottom">
+  <button class="btn" id="btnPrev">◀ ส่วนก่อนหน้า</button>
+  <div class="step-pills" id="step-pills"></div>
+  <button class="btn gold" id="btnNext">ส่วนถัดไป ▶</button>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-box" id="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+      <h2 id="modal-title" style="font-family:Kanit; color:#fde047; line-height:1.45;">ใบงานทั้งหมดของกลุ่ม</h2>
+      <button class="btn gold" id="btnCloseModal">✕ ปิด</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+  <img id="zoom-img" alt="Zoomed worksheet" />
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { buildRichFarmDetails } from './farm_details.js';
+import { buildExtraVillageDetails } from './farm_village_extra.js';
+import { buildHighPolyProps } from './farm_highpoly.js';
+
+let worksheets = [];
+try { worksheets = await (await fetch('./worksheets.json')).json(); } catch(e) {}
+document.getElementById('ws-cnt').textContent = worksheets.length || 20;
+
+const wrap = document.getElementById('canvas-wrap');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xbae6fd);
+scene.fog = new THREE.FogExp2(0xbae6fd, 0.0085);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 220);
+camera.position.set(14, 10.5, 16.5);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+wrap.appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.setSize(innerWidth, innerHeight);
+labelRenderer.domElement.style.position = 'absolute';
+labelRenderer.domElement.style.top = '0';
+labelRenderer.domElement.style.left = '0';
+labelRenderer.domElement.style.pointerEvents = 'none';
+document.getElementById('label-layer').appendChild(labelRenderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxPolarAngle = Math.PI / 2 - 0.02;
+controls.minDistance = 1.5;
+controls.maxDistance = 45;
+controls.screenSpacePanning = true;
+
+scene.add(new THREE.HemisphereLight(0xfffbeb, 0x15803d, 1.15));
+const sun = new THREE.DirectionalLight(0xfff7ed, 1.65);
+sun.position.set(18, 28, 16);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -25; sun.shadow.camera.right = 25;
+sun.shadow.camera.top = 25; sun.shadow.camera.bottom = -25;
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+const matCache = {};
+function getMat(col, rough=0.65, op=1) {
+  const key = `${col}_${rough}_${op}`;
+  if (!matCache[key]) {
+    matCache[key] = new THREE.MeshStandardMaterial({
+      color: col, roughness: rough, transparent: op < 1, opacity: op
+    });
+  }
+  return matCache[key];
+}
+function box(w, h, d, col, x=0, y=0, z=0, rx=0, ry=0, rz=0, op=1, rough=0.65) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), getMat(col, rough, op));
+  m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
+  m.castShadow = op === 1; m.receiveShadow = true;
+  return m;
+}
+function cyl(rt, rb, h, seg, col, x=0, y=0, z=0, rx=0, ry=0, rz=0) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, Math.max(seg, 48)), getMat(col, 0.55));
+  m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function signTex(text, bg='#78350f', fg='#fef3c7', border='#fde047', fontSize=36) {
+  const c = document.createElement('canvas'); c.width = 768; c.height = 160;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, 768, 160);
+  ctx.strokeStyle = border; ctx.lineWidth = 10; ctx.strokeRect(8, 8, 752, 144);
+  ctx.fillStyle = fg; ctx.font = `bold ${fontSize}px Kanit, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 384, 82);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// --- GROUND & COURTYARD ---
+const ground = new THREE.Mesh(new THREE.CylinderGeometry(42, 42, 0.8, 64), getMat(0x86efac, 0.92));
+ground.position.y = -0.45; ground.receiveShadow = true; scene.add(ground);
+
+const plaza = box(18.5, 0.14, 16, 0xfde68a, 0.5, 0.02, 0.8, 0, 0, 0, 1, 0.88);
+scene.add(plaza);
+for (let sx = -7.5; sx <= 8; sx += 1.55) {
+  for (let sz = -5.5; sz <= 7.5; sz += 1.55) {
+    if (Math.random() > 0.25) {
+      scene.add(box(1.15, 0.06, 1.15, (sx + sz) % 2 ? 0xd6d3d1 : 0xe7e5e4, sx, 0.1, sz, 0, (Math.random()-0.5)*0.1, 0, 1, 0.9));
+    }
+  }
+}
+
+// --- 1. OPEN COURTYARD (farmGroup kept empty; 4-layer 2m×1m sets moved to every house backyard) ---
+const farmGroup = new THREE.Group();
+scene.add(farmGroup);
+
+const fishes = [];
+const chickens = [];
+
+// Reusable compact 2m × 1m 4-Layer 3-in-1 Farm Set for every backyard
+function createBackyard4LayerSet(seed = 0) {
+  const g = new THREE.Group();
+
+  // 4 corner structural posts (2.0m wide × 1.0m deep)
+  [[-0.98, -0.48], [0.98, -0.48], [-0.98, 0.48], [0.98, 0.48]].forEach(([px, pz]) => {
+    g.add(box(0.08, 2.6, 0.08, 0x78350f, px, 1.3, pz));
+  });
+
+  // LAYER 1 (Bottom, y=0..1.05, 2m × 1m): Fish Tank (บ่อปลา) + Swimming Fish + Blue PVC Pipe
+  g.add(box(2.0, 0.12, 1.0, 0x57534e, 0, 0.06, 0));
+  g.add(box(1.9, 0.06, 0.9, 0xa8a29e, 0, 0.15, 0));
+  g.add(box(1.96, 0.84, 0.96, 0x38bdf8, 0, 0.59, 0, 0, 0, 0, 0.42, 0.12));
+  g.add(box(1.94, 0.03, 0.94, 0x7dd3fc, 0, 0.99, 0, 0, 0, 0, 0.65, 0.1));
+  g.add(box(2.0, 0.05, 0.06, 0x78350f, 0, 1.025, 0.47));
+  g.add(box(2.0, 0.05, 0.06, 0x78350f, 0, 1.025, -0.47));
+  g.add(box(0.06, 0.05, 0.88, 0x78350f, -0.97, 1.025, 0));
+  g.add(box(0.06, 0.05, 0.88, 0x78350f, 0.97, 1.025, 0));
+
+  for (let i = 0; i < 4; i++) {
+    const fg = new THREE.Group();
+    const fishCol = i % 2 ? 0xf97316 : 0xfbbf24;
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.11, 24, 18), getMat(fishCol, 0.35));
+    body.scale.set(1.5, 0.85, 0.65);
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.15, 24), getMat(fishCol, 0.4));
+    tail.rotation.z = -Math.PI / 2; tail.position.x = -0.18;
+    fg.add(body, tail);
+    fg.position.set((i - 1.5) * 0.22, 0.42 + (i % 3) * 0.16, (i % 2 - 0.5) * 0.16);
+    g.add(fg);
+    fishes.push({ mesh: fg, baseX: 0, baseZ: (i % 2 - 0.5) * 0.12, ampX: 0.55, ampZ: 0.22, phase: i * 1.4 + seed });
+  }
+
+  // Pump + Blue PVC pipe going up to plant layers + return drain pipe
+  g.add(box(0.22, 0.22, 0.22, 0x1e293b, 1.08, 0.22, 0.2));
+  g.add(cyl(0.045, 0.045, 2.25, 24, 0x0284c7, 1.08, 1.35, 0.2));
+  g.add(cyl(0.04, 0.04, 0.32, 24, 0x0284c7, 0.95, 1.65, 0.2, 0, 0, Math.PI / 2));
+  g.add(cyl(0.04, 0.04, 0.32, 24, 0x0284c7, 0.95, 2.35, 0.2, 0, 0, Math.PI / 2));
+  g.add(cyl(0.035, 0.035, 1.75, 24, 0x38bdf8, -1.08, 1.38, -0.2));
+
+  // LAYER 2 (y=1.15..1.75, 2m × 1m): Plant Bed 1 (แปลงผักชั้นที่ 2) — soil + green leafy vegetables
+  g.add(box(2.0, 0.36, 1.0, 0x92400e, 0, 1.33, 0));
+  g.add(box(1.86, 0.08, 0.86, 0x3f230d, 0, 1.53, 0));
+  [-0.68, -0.23, 0.23, 0.68].forEach((vx, vi) => {
+    [-0.22, 0.22].forEach((vz, zi) => {
+      const vg = new THREE.Group();
+      vg.position.set(vx, 1.61, vz);
+      for (let l = 0; l < 3; l++) {
+        const leaf = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.11, 1),
+          getMat((l + vi + zi) % 2 ? 0x22c55e : 0x4ade80, 0.65)
+        );
+        leaf.position.set((l - 1) * 0.07, l === 1 ? 0.07 : 0.01, (l % 2 - 0.5) * 0.06);
+        leaf.castShadow = true;
+        vg.add(leaf);
+      }
+      g.add(vg);
+    });
+  });
+
+  // LAYER 3 (y=1.85..2.45, 2m × 1m): Plant Bed 2 (แปลงผักชั้นที่ 3) — soil + green vegetables + red tomatoes
+  g.add(box(2.0, 0.36, 1.0, 0x92400e, 0, 2.03, 0));
+  g.add(box(1.86, 0.08, 0.86, 0x3f230d, 0, 2.23, 0));
+  [-0.68, -0.23, 0.23, 0.68].forEach((vx, vi) => {
+    [-0.22, 0.22].forEach((vz, zi) => {
+      const vg = new THREE.Group();
+      vg.position.set(vx, 2.31, vz);
+      for (let l = 0; l < 3; l++) {
+        const leaf = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.1, 1),
+          getMat((l + vi) % 2 ? 0x16a34a : 0x22c55e, 0.65)
+        );
+        leaf.position.set((l - 1) * 0.06, l === 1 ? 0.06 : 0, (l % 2 - 0.5) * 0.05);
+        leaf.castShadow = true;
+        vg.add(leaf);
+      }
+      if ((vi + zi) % 2 === 0) {
+        vg.add(cyl(0.015, 0.015, 0.26, 12, 0x78350f, 0, 0.08, 0));
+        const tom = new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 14), getMat(0xef4444, 0.35));
+        tom.position.set(0.05, 0.13, 0.04);
+        vg.add(tom);
+      }
+      g.add(vg);
+    });
+  });
+
+  // LAYER 4 (Top, y=2.55..3.55, 2m × 1m): Chicken Coop (เล้าไก่ชั้นที่ 4) — gable roof + chicken + eggs
+  g.add(box(2.0, 0.08, 1.0, 0x78350f, 0, 2.59, 0));
+  // Coop cabin on left half with gable roof reaching y=3.55
+  g.add(box(1.12, 0.56, 0.92, 0xb45309, -0.4, 2.91, 0));
+  g.add(box(0.06, 0.42, 0.44, 0x451a03, 0.16, 2.84, 0));
+  g.add(box(0.72, 0.08, 1.04, 0x78350f, -0.68, 3.34, 0, 0, 0, 0.55));
+  g.add(box(0.72, 0.08, 1.04, 0x78350f, -0.12, 3.34, 0, 0, 0, -0.55));
+  g.add(box(0.10, 0.08, 1.06, 0x451a03, -0.4, 3.51, 0));
+
+  // Open run rail on right half + nest box + eggs + animated chicken
+  g.add(box(0.84, 0.04, 0.04, 0x92400e, 0.56, 2.95, 0.46));
+  g.add(box(0.84, 0.04, 0.04, 0x92400e, 0.56, 2.95, -0.46));
+  g.add(box(0.04, 0.04, 0.92, 0x92400e, 0.96, 2.95, 0));
+  g.add(box(0.04, 0.34, 0.04, 0x92400e, 0.96, 2.78, 0.46));
+  g.add(box(0.04, 0.34, 0.04, 0x92400e, 0.96, 2.78, -0.46));
+
+  g.add(box(0.36, 0.14, 0.34, 0xd97706, 0.68, 2.7, -0.24));
+  [[-0.07, -0.02], [0.07, 0.03], [0, -0.05]].forEach(([ex, ez]) => {
+    const egg = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 14), getMat(0xfefce8, 0.3));
+    egg.scale.set(1, 1.25, 1);
+    egg.position.set(0.68 + ex, 2.8, -0.24 + ez);
+    g.add(egg);
+  });
+
+  const ch = new THREE.Group();
+  const cbody = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 16), getMat(seed % 2 ? 0xfef3c7 : 0xd97706, 0.6));
+  cbody.scale.set(1.2, 0.95, 0.9);
+  const chead = new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 16), getMat(0xfef3c7, 0.6));
+  chead.position.set(0.14, 0.14, 0);
+  const comb = box(0.06, 0.05, 0.03, 0xef4444, 0.14, 0.23, 0);
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.08, 16), getMat(0xf59e0b, 0.5));
+  beak.rotation.z = -Math.PI / 2; beak.position.set(0.23, 0.13, 0);
+  ch.add(cbody, chead, comb, beak);
+  ch.position.set(0.55, 2.78, 0.1);
+  g.add(ch);
+  chickens.push({ mesh: ch, baseY: 2.78, baseZ: 0.1, ampZ: 0.16, phase: seed * 1.9 });
+
+  return g;
+}
+
+function createBackyardBsfBin() {
+  const wb = new THREE.Group();
+  wb.add(box(0.85, 0.52, 0.65, 0x78350f, 0, 0.26, 0));
+  wb.add(box(0.75, 0.08, 0.55, 0x451a03, 0, 0.52, 0));
+  wb.add(box(0.7, 0.06, 0.5, 0xd97706, 0, 0.56, 0));
+  wb.add(box(0.88, 0.05, 0.66, 0x92400e, 0, 0.72, -0.26, -0.6));
+  [[-0.18, 0.08, 0xef4444], [0.14, -0.08, 0x22c55e], [0.02, 0.12, 0xfbbf24]].forEach(([wx, wz, wc]) => {
+    const scrap = new THREE.Mesh(new THREE.DodecahedronGeometry(0.07, 1), getMat(wc, 0.5));
+    scrap.position.set(wx, 0.62, wz); wb.add(scrap);
+  });
+  for (let l = 0; l < 4; l++) {
+    const worm = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.07, 8, 12), getMat(0xfef08a, 0.5));
+    worm.rotation.z = Math.PI / 2; worm.rotation.y = l * 0.8;
+    worm.position.set((l - 1.5) * 0.14, 0.61, (l % 2 - 0.5) * 0.18);
+    wb.add(worm);
+  }
+  return wb;
+}
+
+// --- 2. CENTRAL FOOD KIT HUB (~3x2m, NO LITERAL TABLES) & HOUSE-TO-HOUSE DELIVERY ---
+function createFoodKit(asBasket = false) {
+  const g = new THREE.Group();
+  if (asBasket) {
+    g.add(cyl(0.28, 0.22, 0.22, 48, 0xb45309, 0, 0.11, 0));
+  } else {
+    g.add(box(0.68, 0.08, 0.48, 0xd97706, 0, 0.04, 0));
+  }
+  const veg = new THREE.Mesh(new THREE.DodecahedronGeometry(0.12, 3), getMat(0x22c55e, 0.6));
+  veg.position.set(-0.14, 0.18, 0.05); g.add(veg);
+  const fish = new THREE.Mesh(new THREE.SphereGeometry(0.09, 36, 28), getMat(0x38bdf8, 0.35));
+  fish.scale.set(1.6, 0.65, 0.6); fish.position.set(0.1, 0.16, -0.05); g.add(fish);
+  const egg = new THREE.Mesh(new THREE.SphereGeometry(0.07, 36, 28), getMat(0xfef3c7, 0.3));
+  egg.position.set(0.14, 0.18, 0.1); g.add(egg);
+  return g;
+}
+
+const kitZone = new THREE.Group();
+kitZone.position.set(5.4, 0, 3.8);
+scene.add(kitZone);
+// Woven mat & wooden crates (~3x2 footprint)
+kitZone.add(box(3.0, 0.06, 2.0, 0xd97706, 0, 0.03, 0, 0, 0, 0, 1, 0.9));
+[[-0.85, -0.35], [0.85, -0.35], [-0.85, 0.45], [0.85, 0.45]].forEach(([kx, kz]) => {
+  kitZone.add(box(0.85, 0.35, 0.65, 0x78350f, kx, 0.21, kz));
+  const kit = createFoodKit(false);
+  kit.position.set(kx, 0.39, kz);
+  kitZone.add(kit);
+});
+kitZone.add(box(0.12, 1.55, 0.12, 0x78350f, -1.2, 0.78, -0.9));
+kitZone.add(box(0.12, 1.55, 0.12, 0x78350f, 1.2, 0.78, -0.9));
+const kitSign = new THREE.Mesh(
+  new THREE.BoxGeometry(2.8, 0.6, 0.12),
+  new THREE.MeshStandardMaterial({ map: signTex('ชุดอาหารส่งถึงบ้าน 10–20 บาท', '#065f46', '#fde047', '#6ee7b7', 34) })
+);
+kitSign.position.set(0, 1.65, -0.9); kitZone.add(kitSign);
+
+// Villagers carrying & delivering kits
+const people = [];
+function addPerson(x, z, shirtCol, ry=0, holdBasket=false, parent=scene, baseY=0) {
+  const pg = new THREE.Group();
+  pg.add(box(0.46, 0.68, 0.28, shirtCol, 0, 0.92, 0));
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 36, 28), getMat(0xfde68a, 0.6));
+  head.position.set(0, 1.48, 0); head.castShadow = true; pg.add(head);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.23, 36, 28, 0, Math.PI*2, 0, Math.PI*0.55), getMat(0x1e293b, 0.8));
+  hair.position.set(0, 1.52, 0); pg.add(hair);
+  pg.add(box(0.16, 0.55, 0.16, 0x1e293b, -0.13, 0.28, 0));
+  pg.add(box(0.16, 0.55, 0.16, 0x1e293b, 0.13, 0.28, 0));
+  if (holdBasket) {
+    const b = createFoodKit(true);
+    b.scale.setScalar(0.85);
+    b.position.set(0, 0.82, 0.34);
+    pg.add(b);
+  }
+  pg.position.set(x, baseY, z); pg.rotation.y = ry;
+  parent.add(pg);
+  people.push({ mesh: pg, baseY, phase: x + z });
+}
+addPerson(-3.5, 3.8, 0x3b82f6, 0.4, true);
+addPerson(4.2, 5.4, 0xec4899, -0.3, true);
+addPerson(6.8, 5.3, 0xf59e0b, -0.6, true);
+addPerson(1.2, 5.0, 0x10b981, 2.8, false);
+
+// --- 3. VILLAGE HOUSES WITH FENCED BACKYARD (4-LAYER 2m×1m FARM SET) + DOORSTEP DELIVERY ---
+[
+  [-14.5, -8.5, 0.45],
+  [-14.0, 5.5, 1.25],
+  [14.5, -8.5, -0.45],
+  [14.0, 5.5, -1.2],
+  [0, -9, Math.PI] // Hero House: fenced backyard + 4-layer 2m×1m set faces courtyard/camera
+].forEach(([hx, hz, ry], hi) => {
+  const hg = new THREE.Group(); hg.position.set(hx, 0, hz); hg.rotation.y = ry;
+  hg.add(box(4.4, 2.7, 3.8, 0xfef3c7, 0, 1.35, 0));
+  hg.add(box(2.9, 0.2, 4.4, 0xb45309, -1.1, 3.25, 0, 0, 0, 0.55));
+  hg.add(box(2.9, 0.2, 4.4, 0xb45309, 1.1, 3.25, 0, 0, 0, -0.55));
+  hg.add(box(0.85, 1.55, 0.12, 0x78350f, 0, 0.78, 1.92));
+  hg.add(box(0.75, 0.7, 0.12, 0x38bdf8, -1.35, 1.55, 1.92));
+  hg.add(box(0.75, 0.7, 0.12, 0x38bdf8, 1.35, 1.55, 1.92));
+  // Front Porch + Food Kit Basket + Resident & Delivery Villager
+  hg.add(box(1.8, 0.12, 0.95, 0xb45309, 0, 0.06, 2.38));
+  const porchKit = createFoodKit(true);
+  porchKit.position.set(0.45, 0.12, 2.4);
+  hg.add(porchKit);
+  addPerson(-0.35, 2.38, [0xec4899, 0x3b82f6, 0x10b981, 0xf59e0b, 0x6366f1][hi % 5], 0, false, hg, 0.12);
+  addPerson(0.1, 3.25, 0xf59e0b, Math.PI, true, hg, 0);
+
+  // Fenced Backyard (สวนหลังบ้าน) behind the house (z = -1.9 .. -5.5)
+  hg.add(box(4.6, 0.06, 3.4, 0xe7e5e4, 0, 0.03, -3.65, 0, 0, 0, 1, 0.9));
+  // Fence posts along left (x=-2.4), right (x=2.4), and outer back (z=-5.45)
+  [
+    [-2.4, -2.0], [-2.4, -3.7], [-2.4, -5.45],
+    [2.4, -2.0], [2.4, -3.7], [2.4, -5.45],
+    [-1.2, -5.45], [0, -5.45], [1.2, -5.45]
+  ].forEach(([fx, fz]) => {
+    hg.add(box(0.12, 0.8, 0.12, 0x78350f, fx, 0.4, fz));
+  });
+  // Horizontal fence rails (open rails so 4-layer set stays clearly visible)
+  [0.28, 0.62].forEach((ryRail) => {
+    hg.add(box(0.06, 0.07, 3.45, 0x92400e, -2.4, ryRail, -3.72));
+    hg.add(box(0.06, 0.07, 3.45, 0x92400e, 2.4, ryRail, -3.72));
+    hg.add(box(4.8, 0.07, 0.06, 0x92400e, 0, ryRail, -5.45));
+  });
+
+  // Compact 2m × 1m 4-Layer 3-in-1 Farm Set + Zero Waste BSF Worm Bin
+  const farmSet = createBackyard4LayerSet(hi);
+  farmSet.position.set(0.45, 0, -3.75);
+  hg.add(farmSet);
+
+  const bsfBin = createBackyardBsfBin();
+  bsfBin.position.set(-1.35, 0, -3.75);
+  hg.add(bsfBin);
+
+  scene.add(hg);
+});
+
+[[-8.5, 1.2], [9.2, -1.5], [-7.5, -10.5], [8.5, -10.5], [-9.5, 9.2], [10.5, 8.5]].forEach(([tx, tz]) => {
+  scene.add(cyl(0.22, 0.32, 2.0, 48, 0x78350f, tx, 1.0, tz));
+  const c1 = new THREE.Mesh(new THREE.SphereGeometry(1.25, 36, 28), getMat(0x16a34a, 0.8));
+  c1.position.set(tx, 2.65, tz); c1.castShadow = true; scene.add(c1);
+  const c2 = new THREE.Mesh(new THREE.SphereGeometry(0.95, 36, 28), getMat(0x22c55e, 0.8));
+  c2.position.set(tx + 0.5, 2.35, tz + 0.3); c2.castShadow = true; scene.add(c2);
+});
+
+const clouds = [];
+[[-14, 14.5, -11], [12, 15.5, -13], [0, 16.5, -17]].forEach(([cx, cy, cz], ci) => {
+  const cg = new THREE.Group();
+  cg.add(box(3.6, 0.85, 1.7, 0xffffff, 0, 0, 0, 0, 0, 0, 0.92));
+  cg.add(box(2.1, 1.15, 1.4, 0xffffff, 0.5, 0.45, 0, 0, 0, 0, 0.92));
+  cg.position.set(cx, cy, cz); scene.add(cg);
+  clouds.push({ mesh: cg, baseX: cx, phase: ci * 2.1 });
+});
+
+// --- FLOATING 3D TEXT LABELS (SPACED CLEANLY, NO OVERLAP) ---
+const airLabels = [];
+function addAirLabel(text, x, y, z, cls='', stepIdx=-1) {
+  const div = document.createElement('div');
+  div.className = 'air-tag ' + cls;
+  div.textContent = text;
+  if (stepIdx >= 0) div.addEventListener('click', () => goStep(stepIdx));
+  const obj = new CSS2DObject(div);
+  obj.position.set(x, y, z);
+  scene.add(obj);
+  airLabels.push({ div, stepIdx });
+}
+
+addAirLabel('🌱 Part 1: ชุดฟาร์มหลังบ้าน 4 ชั้น (2×1 ม.)', -0.45, 4.15, -5.25, 'gold', 0);
+addAirLabel('🐟 Part 2: ชั้นที่ 1 บ่อปลา & Aquaponics', -2.35, 0.75, -4.6, 'blue', 1);
+addAirLabel('🪱 Part 3: ถังหนอน BSF (Zero Waste)', 2.45, 1.15, -5.25, 'gold', 2);
+addAirLabel('🥬 Part 4: ชั้นที่ 2–3 แปลงผัก 2 ชั้น', -2.45, 2.0, -5.25, '', 3);
+addAirLabel('🐔 Part 5: ชั้นที่ 4 เล้าไก่ไข่', 1.65, 3.25, -5.25, 'gold', 4);
+addAirLabel('📦 Part 6: จัดชุดอาหาร (Food Kit Hub)', 5.4, 2.7, 3.8, 'gold', 5);
+addAirLabel('🏠 Part 7: ส่งชุดอาหารถึงหน้าบ้าน', -11.5, 4.2, 5.2, 'blue', 6);
+addAirLabel('🏡 สวนหลังบ้าน 3-in-1 ทุกบ้าน', 11.5, 4.2, 5.2, '', 6);
+
+const STEPS = [
+  {
+    badge: 'Part 1 · ชุดฟาร์มสวนหลังบ้าน 4 ชั้น (2×1 ม.)',
+    title: '🌱 ฟาร์ม 3-in-1 (2×1 ม.) ในสวนหลังบ้านทุกหลัง',
+    cam: [6.5, 6.2, 5.5], tgt: [0, 1.8, -5.2], wsIdx: [0, 1, 14],
+    html: '<p>ติดตั้ง<strong>ชุดฟาร์มแนวตั้ง 4 ชั้น ขนาดกะทัดรัด 2 × 1 ม. ต่อชั้น</strong> ไว้ในสวนหลังบ้านมีรั้วล้อมของ<strong>บ้านทุกหลังในหมู่บ้าน</strong> ครบทั้ง <strong>ปลา + ผัก 2 ชั้น + ไก่ไข่</strong>:</p><ul><li><strong>ชั้นที่ 1 (ล่าง):</strong> บ่อปลา (2×1 ม.) · <strong>ชั้นที่ 2–3:</strong> แปลงผัก 2 ชั้น (2×1 ม.) · <strong>ชั้นที่ 4 (บน):</strong> เล้าไก่ไข่ (2×1 ม.)</li></ul>'
+  },
+  {
+    badge: 'Part 2 · ชั้นที่ 1 บ่อปลา & Aquaponics',
+    title: '🐟 ชั้นที่ 1 (2×1 ม.) — บ่อปลา + ท่อ PVC ปั๊มน้ำขึ้นบน',
+    cam: [2.2, 1.7, -1.6], tgt: [-0.45, 0.6, -5.25], wsIdx: [14, 15],
+    html: '<ul><li><strong>ชั้นที่ 1 (y = 0–1.05 ม., 2×1 ม.):</strong> บ่อเลี้ยงปลาหมุนเวียน พร้อม<strong>ท่อ PVC สีฟ้า</strong>สูบน้ำขี้ปลาที่มีธาตุอาหารขึ้นไปรดแปลงผักชั้นที่ 2 และ 3</li><li><strong>กรองน้ำสะอาดกลับบ่อ:</strong> รากผักช่วยกรองน้ำให้สะอาดแล้วไหลกลับลงบ่อปลา ประหยัดน้ำและพื้นที่</li></ul>'
+  },
+  {
+    badge: 'Part 3 · ถังหนอน BSF (Zero Waste)',
+    title: '🪱 ถังหนอน BSF ข้างชุดฟาร์มในสวนหลังบ้าน',
+    cam: [3.8, 1.9, -1.8], tgt: [1.35, 0.45, -5.25], wsIdx: [15, 16],
+    html: '<ul><li>วาง<strong>ถังหมักหนอน BSF ขนาดกะทัดรัด</strong> ข้างชุดฟาร์ม 4 ชั้นในสวนหลังบ้านทุกหลัง</li><li>นำเศษอาหารเหลือทิ้งจากครัวเรือนมาเลี้ยงหนอนโปรตีนสูงเพื่อเป็นอาหารปลาในชั้นที่ 1 ช่วย<strong>ลดต้นทุนค่าอาหารปลา</strong> และลดขยะอาหาร</li></ul>'
+  },
+  {
+    badge: 'Part 4 · ชั้นที่ 2–3 แปลงผัก 2 ชั้น',
+    title: '🥬 ชั้นที่ 2 & 3 (2×1 ม.) — แปลงผักใบเขียว & มะเขือเทศ',
+    cam: [-3.6, 2.7, -1.7], tgt: [-0.45, 1.85, -5.25], wsIdx: [15, 16],
+    html: '<ul><li><strong>ชั้นที่ 2 (แปลงผักชั้นที่ 2, 2×1 ม.):</strong> ปลูกผักใบเขียวรับน้ำปุ๋ยจากบ่อปลาด้านล่าง</li><li><strong>ชั้นที่ 3 (แปลงผักชั้นที่ 3, 2×1 ม.):</strong> ปลูกผักสวนครัวและมะเขือเทศแดงสด รับแสงแดดทั่วถึงและปุ๋ยจากชั้นบน</li></ul>'
+  },
+  {
+    badge: 'Part 5 · ชั้นที่ 4 เล้าไก่ไข่',
+    title: '🐔 ชั้นที่ 4 (2×1 ม.) — เล้าไก่ไข่หลังคาจั่ว + ไข่สด',
+    cam: [2.5, 4.1, -1.8], tgt: [-0.45, 3.05, -5.25], wsIdx: [16, 17],
+    html: '<ul><li><strong>ชั้นที่ 4 (บนสุด, 2×1 ม.):</strong> เล้าไก่ไข่หลังคาจั่ว เก็บ<strong>ไข่ไก่สด</strong>ทุกวันไว้บริโภคและจัดชุดอาหาร</li><li>มูลไก่จากชั้นบนนำมาทำปุ๋ยบำรุงแปลงผักชั้นที่ 2–3 ครบวงจรเกื้อกูลกันในพื้นที่เพียง 2×1 เมตร</li></ul>'
+  },
+  {
+    badge: 'Part 6 · จัดชุดอาหาร (Food Kit Hub)',
+    title: '📦 แพ็กชุดอาหาร 10–20 บาท (ผัก + ปลา + ไข่)',
+    cam: [8.5, 3.5, 7.5], tgt: [5.4, 1.0, 3.8], wsIdx: [4, 14, 15],
+    html: '<ul><li>นำผลผลิตสดใหม่จากสวนหลังบ้านทุกหลังมารวมที่ลานกลางหมู่บ้าน จัดเป็น<strong>ชุดอาหารพร้อมปรุง</strong> ชุดละ <strong>10–20 บาท</strong> (มีระบบผ่อนวันละ 10 บาท)</li><li>ใช้โมเดล <strong>"ซื้อ 1 แถม 1"</strong> นำกำไรไปแจกฟรีให้ผู้ป่วยติดเตียงและเด็กยากไร้</li></ul>'
+  },
+  {
+    badge: 'Part 7 · สวนหลังบ้านทุกหลัง & ส่งถึงหน้าบ้าน',
+    title: '🏠 ติดตั้งครบทุกหลัง + ส่งชุดอาหารถึงหน้าบ้าน',
+    cam: [18, 12.5, 18], tgt: [0, 1.8, -1.5], wsIdx: [18, 19],
+    html: '<p>ทุกหลังคาเรือนมี<strong>สวนหลังบ้านพร้อมชุดฟาร์ม 4 ชั้น (ปลา-ผัก-ผัก-ไก่ ขนาด 2×1 ม.) + ถังหนอน BSF</strong> ผลิตอาหารเองได้จริง พร้อมระบบ<strong>ส่งชุดอาหารถึงหน้าบ้าน</strong>ให้ทุกคนในชุมชนเข้าถึงอาหารสดครบ 5 หมู่!</p>'
+  }
+];
+
+let curStep = 0, autoSpin = false, panelHidden = false, labelsHidden = false, walkMode = false;
+let targetCam = new THREE.Vector3(...STEPS[0].cam);
+let targetLook = new THREE.Vector3(...STEPS[0].tgt);
+let isFlying = false;
+
+const pillsEl = document.getElementById('step-pills');
+STEPS.forEach((_, i) => {
+  const b = document.createElement('button');
+  b.className = 'spill' + (i === 0 ? ' on' : '');
+  b.textContent = `Part ${i + 1}`;
+  b.addEventListener('click', () => goStep(i));
+  pillsEl.appendChild(b);
+});
+
+function goStep(idx) {
+  curStep = (idx + STEPS.length) % STEPS.length;
+  const st = STEPS[curStep];
+  document.getElementById('s-badge').textContent = st.badge;
+  document.getElementById('s-title').textContent = st.title;
+  document.getElementById('s-body').innerHTML = st.html;
+
+  const th = document.getElementById('s-thumbs');
+  th.innerHTML = '';
+  st.wsIdx.forEach(wi => {
+    if (worksheets[wi]) {
+      const wdiv = document.createElement('div');
+      wdiv.className = 'ws-thumb-wrap';
+      wdiv.addEventListener('click', () => zoomPhoto('./worksheets/' + worksheets[wi]));
+      wdiv.innerHTML = `<img class="ws-thumb" src="./worksheets/${worksheets[wi]}"><span class="ws-num">#${wi+1}</span>`;
+      th.appendChild(wdiv);
+    }
+  });
+
+  [...pillsEl.children].forEach((b, i) => b.classList.toggle('on', i === curStep));
+  airLabels.forEach(a => a.div.classList.toggle('active-step', a.stepIdx === curStep));
+
+  targetCam.set(...st.cam);
+  targetLook.set(...st.tgt);
+  isFlying = true;
+}
+
+function togglePanel() {
+  panelHidden = !panelHidden;
+  document.getElementById('step-panel').classList.toggle('minimized', panelHidden);
+  document.getElementById('btnTogglePanel').textContent = panelHidden ? '👁️ แสดงข้อความ' : '👁️ ซ่อนข้อความ';
+}
+function toggleLabels() {
+  labelsHidden = !labelsHidden;
+  document.getElementById('label-layer').classList.toggle('hidden', labelsHidden);
+  document.getElementById('btnToggleLabels').textContent = labelsHidden ? '🏷️ แสดงป้าย 3D' : '🏷️ ซ่อนป้าย 3D';
+}
+function toggleAuto() {
+  autoSpin = !autoSpin;
+  controls.autoRotate = autoSpin;
+  controls.autoRotateSpeed = 1.5;
+  document.getElementById('btnAuto').classList.toggle('active', autoSpin);
+}
+function toggleWalk() {
+  walkMode = !walkMode;
+  document.getElementById('btnWalk').classList.toggle('active', walkMode);
+  if (walkMode) {
+    isFlying = false;
+    camera.position.set(-1.5, 2.1, 8.8);
+    controls.target.set(0, 2.0, 1.5);
+  } else {
+    goStep(curStep);
+  }
+}
+function openModal(mode) {
+  const m = document.getElementById('modal');
+  const boxEl = document.getElementById('modal-box');
+  const bodyEl = document.getElementById('modal-body');
+  const zImg = document.getElementById('zoom-img');
+  boxEl.style.display = 'block'; zImg.style.display = 'none';
+  if (mode === 'concept') {
+    document.getElementById('modal-title').textContent = '🖼️ ภาพคอนเซ็ปต์: ฟาร์มชุมชน 3-in-1';
+    bodyEl.innerHTML = `<img src="./concept.jpg" style="width:100%; border-radius:14px; margin-top:12px;">`;
+  } else {
+    document.getElementById('modal-title').textContent = `📄 ใบงานทั้งหมดของกลุ่ม (${worksheets.length} แผ่น) — คลิกเพื่อขยาย`;
+    bodyEl.innerHTML = `<div class="ws-grid">${worksheets.map((w, i) => `<div class="ws-card" data-src="./worksheets/${w}"><img src="./worksheets/${w}"><div>ใบงาน #${i+1}</div></div>`).join('')}</div>`;
+    bodyEl.querySelectorAll('.ws-card').forEach(card => {
+      card.addEventListener('click', () => zoomPhoto(card.dataset.src));
+    });
+  }
+  m.classList.add('open');
+}
+function zoomPhoto(src) {
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('modal-box').style.display = 'none';
+  const z = document.getElementById('zoom-img');
+  z.src = src; z.style.display = 'block';
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+document.getElementById('btnTogglePanel').addEventListener('click', togglePanel);
+document.getElementById('btnToggleLabels').addEventListener('click', toggleLabels);
+document.getElementById('btnConcept').addEventListener('click', () => openModal('concept'));
+document.getElementById('btnGallery').addEventListener('click', () => openModal('gallery'));
+document.getElementById('btnAuto').addEventListener('click', toggleAuto);
+document.getElementById('btnWalk').addEventListener('click', toggleWalk);
+document.getElementById('btnResetCam').addEventListener('click', () => goStep(curStep));
+document.getElementById('btnPrev').addEventListener('click', () => goStep(curStep - 1));
+document.getElementById('btnNext').addEventListener('click', () => goStep(curStep + 1));
+document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+document.getElementById('zoom-img').addEventListener('click', () => {
+  document.getElementById('zoom-img').style.display = 'none';
+  document.getElementById('modal-box').style.display = 'block';
+});
+
+const keys = {};
+controls.addEventListener('start', () => { isFlying = false; });
+document.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.key === 'ArrowRight') goStep(curStep + 1);
+  if (e.key === 'ArrowLeft') goStep(curStep - 1);
+  if (e.key >= '1' && e.key <= '7') goStep(parseInt(e.key, 10) - 1);
+  if (e.key === 'Escape') closeModal();
+});
+document.addEventListener('keyup', e => { keys[e.code] = false; });
+
+const _fwd = new THREE.Vector3();
+const _right = new THREE.Vector3();
+function handleFreeMove(dt) {
+  const spd = 8.5 * dt;
+  let moved = false;
+  camera.getWorldDirection(_fwd);
+  _fwd.y = 0; _fwd.normalize();
+  _right.crossVectors(_fwd, camera.up).normalize();
+  const delta = new THREE.Vector3();
+  if (keys['KeyW']) { delta.addScaledVector(_fwd, spd); moved = true; }
+  if (keys['KeyS']) { delta.addScaledVector(_fwd, -spd); moved = true; }
+  if (keys['KeyD']) { delta.addScaledVector(_right, spd); moved = true; }
+  if (keys['KeyA']) { delta.addScaledVector(_right, -spd); moved = true; }
+  if (keys['KeyE'] || keys['Space']) { delta.y += spd * 0.75; moved = true; }
+  if (keys['KeyQ']) { delta.y -= spd * 0.75; moved = true; }
+  if (moved) {
+    isFlying = false;
+    camera.position.add(delta);
+    controls.target.add(delta);
+    if (camera.position.y < 0.8) camera.position.y = 0.8;
+  }
+}
+
+goStep(0);
+
+const updateRichDetails = buildRichFarmDetails(scene, farmGroup);
+const updateExtraVillage = buildExtraVillageDetails(scene, farmGroup);
+const updateHighPoly = buildHighPolyProps(scene, farmGroup);
+
+const clock = new THREE.Clock();
+let prevTime = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  const dt = Math.min(t - prevTime, 0.1);
+  prevTime = t;
+  handleFreeMove(dt);
+
+  fishes.forEach(f => {
+    const nx = f.baseX + Math.sin(t * 2.1 + f.phase) * (f.ampX ?? 0.55);
+    const dx = Math.cos(t * 2.1 + f.phase);
+    f.mesh.position.x = nx;
+    f.mesh.position.z = f.baseZ + Math.cos(t * 1.7 + f.phase) * (f.ampZ ?? 0.22);
+    f.mesh.rotation.y = dx >= 0 ? 0 : Math.PI;
+  });
+  chickens.forEach(c => {
+    c.mesh.position.z = c.baseZ + Math.sin(t * 2.4 + c.phase) * (c.ampZ ?? 0.16);
+    c.mesh.position.y = (c.baseY ?? 2.78) + Math.abs(Math.sin(t * 5 + c.phase)) * 0.08;
+  });
+  people.forEach(p => {
+    p.mesh.position.y = (p.baseY || 0) + Math.abs(Math.sin(t * 3 + p.phase)) * 0.06;
+  });
+  clouds.forEach(cl => {
+    cl.mesh.position.x = cl.baseX + Math.sin(t * 0.14 + cl.phase) * 2.5;
+  });
+
+  if (isFlying) {
+    camera.position.lerp(targetCam, 0.07);
+    controls.target.lerp(targetLook, 0.07);
+    if (camera.position.distanceTo(targetCam) < 0.06) isFlying = false;
+  }
+
+  updateRichDetails(t);
+  updateExtraVillage(t);
+  updateHighPoly(t);
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+}
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  labelRenderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
